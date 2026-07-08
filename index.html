@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Mobiloc — Junho 2026</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181c27;
+    --surface2: #1e2333;
+    --border: rgba(255,255,255,0.07);
+    --text: #e8eaf0;
+    --muted: #7a8099;
+    --accent: #4e9eff;
+    --green: #2dd4a0;
+    --amber: #f5a623;
+    --red: #e85c5c;
+    --purple: #a78bfa;
+    --teal: #2dd4bf;
+    --font: 'Inter', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 13px; line-height: 1.5; }
+
+  /* Layout */
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 28px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+  .topbar-title { font-size: 15px; font-weight: 700; letter-spacing: -.3px; }
+  .topbar-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .topbar-right { display: flex; gap: 8px; align-items: center; }
+  .pill { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; font-size: 11px; color: var(--muted); }
+  .pill.live { border-color: var(--green); color: var(--green); }
+
+  .nav { display: flex; gap: 2px; padding: 10px 28px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .nav-btn { padding: 6px 14px; border-radius: 6px; border: none; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; font-family: var(--font); transition: all .15s; }
+  .nav-btn:hover { color: var(--text); background: rgba(255,255,255,.05); }
+  .nav-btn.active { background: var(--accent); color: #fff; font-weight: 600; }
+
+  .main { padding: 20px 28px; max-width: 1400px; margin: 0 auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* KPI Cards */
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; position: relative; overflow: hidden; }
+  .kpi::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--accent-color, var(--accent)); }
+  .kpi-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .kpi-val { font-size: 26px; font-weight: 700; letter-spacing: -.5px; line-height: 1; margin-bottom: 4px; }
+  .kpi-sub { font-size: 11px; color: var(--muted); }
+  .kpi-trend { font-size: 11px; font-weight: 600; }
+  .up { color: var(--green); } .down { color: var(--red); } .neu { color: var(--amber); }
+
+  /* Grid layouts */
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .g13 { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 16px; }
+  .g31 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .g23 { display: grid; grid-template-columns: 2fr 3fr; gap: 16px; margin-bottom: 16px; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .card-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+  .card-title span { color: var(--muted); font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 11px; }
+
+  /* Charts */
+  .bar-chart { display: flex; flex-direction: column; gap: 8px; }
+  .bar-item { display: flex; align-items: center; gap: 10px; }
+  .bar-item-label { font-size: 11px; color: var(--text); min-width: 140px; max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-item-label.sm { min-width: 90px; max-width: 90px; }
+  .bar-track { flex: 1; height: 8px; background: rgba(255,255,255,.06); border-radius: 4px; overflow: hidden; position: relative; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width .6s ease; }
+  .bar-val { font-size: 11px; color: var(--muted); min-width: 36px; text-align: right; }
+  .bar-val2 { font-size: 10px; color: var(--muted); min-width: 60px; text-align: right; }
+
+  /* Donut chart via SVG */
+  .donut-wrap { display: flex; align-items: center; gap: 20px; }
+  .donut-legend { display: flex; flex-direction: column; gap: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .legend-label { font-size: 11px; color: var(--muted); }
+  .legend-val { font-size: 12px; font-weight: 600; color: var(--text); margin-left: auto; }
+
+  /* Week chart */
+  .week-chart { display: flex; align-items: flex-end; gap: 12px; height: 120px; }
+  .week-col { display: flex; flex-direction: column; align-items: center; flex: 1; gap: 3px; }
+  .week-bar-wrap { display: flex; align-items: flex-end; gap: 2px; width: 100%; height: 100px; }
+  .week-bar { flex: 1; border-radius: 3px 3px 0 0; transition: height .5s ease; min-width: 10px; }
+  .week-lbl { font-size: 10px; color: var(--muted); }
+  .week-num { font-size: 11px; font-weight: 700; color: var(--text); }
+
+  /* Heatmap / mini table */
+  .mini-table { width: 100%; border-collapse: collapse; }
+  .mini-table th { font-size: 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 0 8px 8px; text-align: left; }
+  .mini-table td { padding: 6px 8px; font-size: 12px; border-top: 1px solid var(--border); }
+  .mini-table td:first-child { color: var(--text); }
+  .mini-table td { color: var(--muted); }
+  .mini-table .bold { font-weight: 700; color: var(--text); }
+  .mini-table tr:hover td { background: rgba(255,255,255,.03); }
+
+  /* Type operation cards */
+  .op-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .op-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; text-align: center; }
+  .op-icon { font-size: 20px; margin-bottom: 6px; }
+  .op-val { font-size: 22px; font-weight: 700; margin-bottom: 2px; }
+  .op-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .op-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* Fleet card */
+  .fleet-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .fleet-row:last-child { border-bottom: none; }
+  .fleet-plate { font-size: 11px; font-weight: 700; color: var(--accent); min-width: 74px; }
+  .fleet-type { font-size: 11px; color: var(--muted); min-width: 110px; }
+  .fleet-bars { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .fleet-bar-row { display: flex; align-items: center; gap: 6px; }
+  .fleet-bar-lbl { font-size: 9px; color: var(--muted); min-width: 30px; }
+  .fleet-track { flex: 1; height: 5px; background: rgba(255,255,255,.06); border-radius: 3px; overflow: hidden; }
+  .fleet-fill { height: 100%; border-radius: 3px; }
+  .fleet-stat { font-size: 11px; min-width: 40px; text-align: right; }
+
+  /* Badge */
+  .badge { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 20px; }
+  .badge-green { background: rgba(45,212,160,.15); color: var(--green); }
+  .badge-amber { background: rgba(245,166,35,.15); color: var(--amber); }
+  .badge-red { background: rgba(232,92,92,.15); color: var(--red); }
+  .badge-blue { background: rgba(78,158,255,.15); color: var(--accent); }
+  .badge-purple { background: rgba(167,139,250,.15); color: var(--purple); }
+
+  /* Alert box */
+  .alert { border-radius: 8px; padding: 10px 14px; font-size: 12px; line-height: 1.6; margin-bottom: 14px; }
+  .alert-warn { background: rgba(245,166,35,.1); border: 1px solid rgba(245,166,35,.25); color: #f5c76a; }
+  .alert-crit { background: rgba(232,92,92,.1); border: 1px solid rgba(232,92,92,.25); color: #f0908f; }
+  .alert-ok { background: rgba(45,212,160,.1); border: 1px solid rgba(45,212,160,.25); color: #5de8c4; }
+  .alert-info { background: rgba(78,158,255,.1); border: 1px solid rgba(78,158,255,.25); color: #8dc5ff; }
+
+  /* Stacked bar */
+  .stacked-row { margin-bottom: 10px; }
+  .stacked-label { font-size: 11px; margin-bottom: 5px; display: flex; justify-content: space-between; }
+  .stacked-bar { height: 18px; border-radius: 4px; overflow: hidden; display: flex; }
+  .stacked-seg { height: 100%; transition: width .4s; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: rgba(0,0,0,.7); min-width: 20px; }
+
+  /* Scrollable table */
+  .scroll-table { max-height: 280px; overflow-y: auto; }
+  .scroll-table::-webkit-scrollbar { width: 4px; }
+  .scroll-table::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .sep { height: 1px; background: var(--border); margin: 18px 0; }
+  .section-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 14px; }
+
+  /* Tooltip */
+  [data-tip] { position: relative; }
+  [data-tip]:hover::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: #2a2f42; border: 1px solid var(--border); padding: 5px 10px; border-radius: 6px; font-size: 11px; white-space: nowrap; z-index: 999; pointer-events: none; }
+
+
+  .origin-tag { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:600; padding:3px 9px; border-radius:20px; }
+  .origin-client { background:rgba(232,92,92,.15); color:#f0908f; }
+  .origin-op { background:rgba(245,166,35,.15); color:#f5c76a; }
+  .type-pill { display:inline-block; font-size:10px; font-weight:700; padding:2px 7px; border-radius:4px; }
+  .tp-ent { background:rgba(78,158,255,.15); color:#8dc5ff; }
+  .tp-ret { background:rgba(45,212,191,.15); color:#5de8cc; }
+  .tp-man { background:rgba(245,166,35,.15); color:#f5c76a; }
+  .tp-mantro { background:rgba(167,139,250,.15); color:#c4b5fd; }
+  .tp-tro { background:rgba(45,212,160,.15); color:#5de8c4; }
+  .tp-ven { background:rgba(251,191,36,.15); color:#fde68a; }
+  .rank-num { font-size:18px; font-weight:700; color:var(--muted); min-width:28px; text-align:center; }
+  .progress-thin { height:4px; background:rgba(255,255,255,.06); border-radius:2px; overflow:hidden; margin-top:4px; }
+  .progress-fill { height:100%; border-radius:2px; }
+  .big-donut { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
+  .highlight-val { font-size: 18px; font-weight: 700; }
+  .small-muted { font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="topbar-title">Mobiloc · Dashboard Operacional</div>
+    <div class="topbar-sub">Junho 2026 — análise de rota, frota e atendimentos</div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill">01/06 – 30/06/2026</span>
+    <span class="pill">7 veículos</span>
+    <span class="pill live">● 1.275 atend.</span>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn active" onclick="goPage('overview',this)">Visão Geral</button>
+  <button class="nav-btn" onclick="goPage('services',this)">Operações</button>
+  <button class="nav-btn" onclick="goPage('regions',this)">Regiões</button>
+  <button class="nav-btn" onclick="goPage('products',this)">Produtos</button>
+  <button class="nav-btn" onclick="goPage('fleet',this)">Frota</button>
+  <button class="nav-btn" onclick="goPage('drivers',this)">Motoristas</button>
+  <button class="nav-btn" onclick="goPage('ocorrencias',this)">Ocorrências</button>
+</div>
+
+<div class="main">
+
+<!-- ===== OVERVIEW ===== -->
+<div id="p-overview" class="page active">
+
+<div class="kpi-row">
+  <div class="kpi" style="--accent-color:var(--accent)">
+    <div class="kpi-label">Atendimentos realizados</div>
+    <div class="kpi-val" style="color:var(--accent)">1.134</div>
+    <div class="kpi-sub">de 1.275 programados</div>
+  </div>
+  <div class="kpi" style="--accent-color:var(--green)">
+    <div class="kpi-label">Taxa de conclusão</div>
+    <div class="kpi-val" style="color:var(--green)">88,9%</div>
+    <div class="kpi-sub">141 ocorrências</div>
+  </div>
+  <div class="kpi" style="--accent-color:var(--amber)">
+    <div class="kpi-label">Ocorrências</div>
+    <div class="kpi-val" style="color:var(--amber)">141</div>
+    <div class="kpi-sub">11,1% do total</div>
+  </div>
+  <div class="kpi" style="--accent-color:var(--purple)">
+    <div class="kpi-label">Km percorridos</div>
+    <div class="kpi-val" style="color:var(--purple)">21.850</div>
+    <div class="kpi-sub">7 veículos rastreados</div>
+  </div>
+  <div class="kpi" style="--accent-color:var(--teal)">
+    <div class="kpi-label">Carga pesada</div>
+    <div class="kpi-val" style="color:var(--teal)">511</div>
+    <div class="kpi-sub">45,1% dos realizados</div>
+  </div>
+  <div class="kpi" style="--accent-color:#7dd3fc)">
+    <div class="kpi-label">Carga leve</div>
+    <div class="kpi-val">618</div>
+    <div class="kpi-sub">54,5% dos realizados</div>
+  </div>
+  <div class="kpi" style="--accent-color:var(--red)">
+    <div class="kpi-label">Reagendamentos</div>
+    <div class="kpi-val" style="color:var(--red)">61</div>
+    <div class="kpi-sub">43% das ocorrências</div>
+  </div>
+  <div class="kpi" style="--accent-color:var(--green)">
+    <div class="kpi-label">Melhor taxa</div>
+    <div class="kpi-val" style="color:var(--green)">92,4%</div>
+    <div class="kpi-sub">Leandro Lemos</div>
+  </div>
+</div>
+
+<div class="g2">
+  <div class="card">
+    <div class="card-title">Atendimentos por semana <span>total + leve x pesado</span></div>
+    <div id="week-chart-container" style="display:flex;flex-direction:column;gap:10px">
+      <!-- Sem 23: 243, leve 125, pesado 115 -->
+      <div class="stacked-row">
+        <div class="stacked-label"><span>Sem. 23 — 01 a 06/06</span><span style="color:var(--text);font-weight:700">243</span></div>
+        <div class="stacked-bar">
+          <div class="stacked-seg" style="width:51.4%;background:#4e9eff">Leve 125</div>
+          <div class="stacked-seg" style="width:47.3%;background:#a78bfa">Pesado 115</div>
+          <div class="stacked-seg" style="width:1.3%;background:#555">3</div>
+        </div>
+      </div>
+      <div class="stacked-row">
+        <div class="stacked-label"><span>Sem. 24 — 09 a 13/06 <span class="badge badge-green" style="font-size:9px">pico</span></span><span style="color:var(--text);font-weight:700">276</span></div>
+        <div class="stacked-bar">
+          <div class="stacked-seg" style="width:58.7%;background:#4e9eff">Leve 162</div>
+          <div class="stacked-seg" style="width:41.3%;background:#a78bfa">Pesado 114</div>
+        </div>
+      </div>
+      <div class="stacked-row">
+        <div class="stacked-label"><span>Sem. 25 — 16 a 20/06</span><span style="color:var(--text);font-weight:700">280</span></div>
+        <div class="stacked-bar">
+          <div class="stacked-seg" style="width:54.3%;background:#4e9eff">Leve 152</div>
+          <div class="stacked-seg" style="width:45.3%;background:#a78bfa">Pesado 127</div>
+          <div class="stacked-seg" style="width:0.4%;background:#555"></div>
+        </div>
+      </div>
+      <div class="stacked-row">
+        <div class="stacked-label"><span>Sem. 26 — 23 a 27/06</span><span style="color:var(--text);font-weight:700">257</span></div>
+        <div class="stacked-bar">
+          <div class="stacked-seg" style="width:52.5%;background:#4e9eff">Leve 135</div>
+          <div class="stacked-seg" style="width:47.5%;background:#a78bfa">Pesado 122</div>
+        </div>
+      </div>
+      <div class="stacked-row">
+        <div class="stacked-label"><span>Sem. 27 — 30/06</span><span style="color:var(--text);font-weight:700">78</span></div>
+        <div class="stacked-bar">
+          <div class="stacked-seg" style="width:56.4%;background:#4e9eff">Leve 44</div>
+          <div class="stacked-seg" style="width:42.3%;background:#a78bfa">Pesado 33</div>
+          <div class="stacked-seg" style="width:1.3%;background:#555"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:16px;margin-top:4px">
+        <div class="legend-item"><div class="legend-dot" style="background:#4e9eff"></div><span class="legend-label">Leve</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div><span class="legend-label">Pesado</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#555"></div><span class="legend-label">Não classificado</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Tipos de ocorrência <span>141 total</span></div>
+    <div class="bar-chart">
+      <div class="bar-item"><span class="bar-item-label">Reagendamento</span><div class="bar-track"><div class="bar-fill" style="width:43.3%;background:var(--amber)"></div></div><span class="bar-val bold">61</span><span class="bar-val2 small-muted">43,3%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Cancelamento</span><div class="bar-track"><div class="bar-fill" style="width:25.5%;background:var(--red)"></div></div><span class="bar-val">36</span><span class="bar-val2 small-muted">25,5%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Ausência</span><div class="bar-track"><div class="bar-fill" style="width:21.3%;background:#e87c3e"></div></div><span class="bar-val">30</span><span class="bar-val2 small-muted">21,3%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Qualidade</span><div class="bar-track"><div class="bar-fill" style="width:2.1%;background:var(--purple)"></div></div><span class="bar-val">3</span><span class="bar-val2 small-muted">2,1%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Falha Operacional</span><div class="bar-track"><div class="bar-fill" style="width:2.1%;background:var(--red)"></div></div><span class="bar-val">3</span><span class="bar-val2 small-muted">2,1%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Falha Comercial</span><div class="bar-track"><div class="bar-fill" style="width:2.1%;background:#7a8099"></div></div><span class="bar-val">3</span><span class="bar-val2 small-muted">2,1%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Outros</span><div class="bar-track"><div class="bar-fill" style="width:3.5%;background:#555"></div></div><span class="bar-val">5</span><span class="bar-val2 small-muted">3,5%</span></div>
+    </div>
+    <div class="sep"></div>
+    <div style="font-size:11px;color:var(--muted);line-height:1.6">Reagendamento é a principal causa de insucesso (43%). Monitorar clientes com histórico de reagendamento para confirmação D-0.</div>
+  </div>
+</div>
+
+<div class="g3">
+  <div class="card">
+    <div class="card-title">Motoristas — ranking de conclusão</div>
+    <div class="bar-chart">
+      <div class="bar-item"><span class="bar-item-label">Leandro Lemos</span><div class="bar-track"><div class="bar-fill" style="width:92.4%;background:var(--green)"></div></div><span class="bar-val bold" style="color:var(--green)">92,4%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Andrey Gama</span><div class="bar-track"><div class="bar-fill" style="width:91.9%;background:var(--green)"></div></div><span class="bar-val">91,9%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Luciano Cardoso</span><div class="bar-track"><div class="bar-fill" style="width:91%;background:var(--green)"></div></div><span class="bar-val">91,0%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Fernando Frederico</span><div class="bar-track"><div class="bar-fill" style="width:89.5%;background:var(--green)"></div></div><span class="bar-val">89,5%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Roberto Luiz</span><div class="bar-track"><div class="bar-fill" style="width:88.7%;background:var(--amber)"></div></div><span class="bar-val">88,7%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Caio Luiz</span><div class="bar-track"><div class="bar-fill" style="width:88.1%;background:var(--amber)"></div></div><span class="bar-val">88,1%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Izaac Hendrix</span><div class="bar-track"><div class="bar-fill" style="width:88%;background:var(--amber)"></div></div><span class="bar-val">88,0%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Andrey Gama</span><div class="bar-track"><div class="bar-fill" style="width:83.3%;background:var(--amber)"></div></div><span class="bar-val">83,3%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Josimar (desl.)</span><div class="bar-track"><div class="bar-fill" style="width:82.1%;background:var(--red)"></div></div><span class="bar-val" style="color:var(--red)">82,1%</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Regiões de atendimento</div>
+    <div class="bar-chart">
+      <div class="bar-item"><span class="bar-item-label">Região Metr. RJ</span><div class="bar-track"><div class="bar-fill" style="width:59.3%;background:var(--accent)"></div></div><span class="bar-val bold">673</span><span class="bar-val2">59,3%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Outros/RJ</span><div class="bar-track"><div class="bar-fill" style="width:18.7%;background:#7dd3fc"></div></div><span class="bar-val">212</span><span class="bar-val2">18,7%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Grande Niterói</span><div class="bar-track"><div class="bar-fill" style="width:10.3%;background:var(--teal)"></div></div><span class="bar-val">117</span><span class="bar-val2">10,3%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Baixada Fluminense</span><div class="bar-track"><div class="bar-fill" style="width:9.7%;background:var(--amber)"></div></div><span class="bar-val">110</span><span class="bar-val2">9,7%</span></div>
+      <div class="bar-item"><span class="bar-item-label">Minas Gerais</span><div class="bar-track"><div class="bar-fill" style="width:1.9%;background:var(--purple)"></div></div><span class="bar-val">22</span><span class="bar-val2">1,9%</span></div>
+    </div>
+    <div class="sep"></div>
+    <div class="bar-chart">
+      <div style="font-size:10px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Top cidades</div>
+      <div class="bar-item"><span class="bar-item-label">Rio de Janeiro</span><div class="bar-track"><div class="bar-fill" style="width:67.3%;background:var(--accent)"></div></div><span class="bar-val bold">764</span></div>
+      <div class="bar-item"><span class="bar-item-label">Niterói</span><div class="bar-track"><div class="bar-fill" style="width:6.8%;background:var(--teal)"></div></div><span class="bar-val">77</span></div>
+      <div class="bar-item"><span class="bar-item-label">Duque de Caxias</span><div class="bar-track"><div class="bar-fill" style="width:3.6%;background:var(--amber)"></div></div><span class="bar-val">41</span></div>
+      <div class="bar-item"><span class="bar-item-label">São Gonçalo</span><div class="bar-track"><div class="bar-fill" style="width:2.8%;background:var(--amber)"></div></div><span class="bar-val">32</span></div>
+      <div class="bar-item"><span class="bar-item-label">Nova Iguaçu</span><div class="bar-track"><div class="bar-fill" style="width:1.5%;background:var(--amber)"></div></div><span class="bar-val">17</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Produtividade da frota <span>% tempo produtivo (GPS)</span></div>
+    <div class="bar-chart">
+      <div class="bar-item"><span class="bar-item-label sm">SRS4E22 Bongo</span><div class="bar-track"><div class="bar-fill" style="width:49.6%;background:var(--green)"></div></div><span class="bar-val bold" style="color:var(--green)">49,6%</span></div>
+      <div class="bar-item"><span class="bar-item-label sm">LVE6H69 Kwid</span><div class="bar-track"><div class="bar-fill" style="width:38.9%;background:var(--teal)"></div></div><span class="bar-val">38,9%</span></div>
+      <div class="bar-item"><span class="bar-item-label sm">SSC4H51 Bongo</span><div class="bar-track"><div class="bar-fill" style="width:40.5%;background:var(--teal)"></div></div><span class="bar-val">40,5%</span></div>
+      <div class="bar-item"><span class="bar-item-label sm">SSC4H30 Bongo</span><div class="bar-track"><div class="bar-fill" style="width:37.1%;background:var(--accent)"></div></div><span class="bar-val">37,1%</span></div>
+      <div class="bar-item"><span class="bar-item-label sm">SSC4H40 Bongo</span><div class="bar-track"><div class="bar-fill" style="width:40.7%;background:var(--accent)"></div></div><span class="bar-val">40,7%</span></div>
+      <div class="bar-item"><span class="bar-item-label sm">FDC9H44 Sav.Nit</span><div class="bar-track"><div class="bar-fill" style="width:35.2%;background:var(--amber)"></div></div><span class="bar-val">35,2%</span></div>
+      <div class="bar-item"><span class="bar-item-label sm">SYR2D09 Sav.Taq</span><div class="bar-track"><div class="bar-fill" style="width:29.7%;background:var(--amber)"></div></div><span class="bar-val">29,7%</span></div>
+    </div>
+    <div class="alert alert-info" style="margin-top:12px;padding:8px 12px;font-size:11px">SRS4E22 referência: rota compacta (88 km/dia) com maior % produtivo da frota.</div>
+  </div>
+</div>
+
+</div><!-- end overview -->
+
+<!-- ===== SERVICES ===== -->
+<div id="p-services" class="page">
+  <div class="op-cards" style="margin-bottom:20px">
+    <div class="op-card">
+      <div class="op-icon">📥</div>
+      <div class="op-val" style="color:var(--accent)">428</div>
+      <div class="op-label">Entregas (ENT)</div>
+      <div class="op-sub">37,7% dos realizados</div>
+      <div style="margin-top:8px;font-size:11px;color:var(--muted)">Pesado: 253 · Leve: 175</div>
+    </div>
+    <div class="op-card">
+      <div class="op-icon">📤</div>
+      <div class="op-val" style="color:var(--teal)">479</div>
+      <div class="op-label">Retiradas (RET)</div>
+      <div class="op-sub">42,2% dos realizados</div>
+      <div style="margin-top:8px;font-size:11px;color:var(--muted)">Pesado: 233 · Leve: 246</div>
+    </div>
+    <div class="op-card">
+      <div class="op-icon">🔧</div>
+      <div class="op-val" style="color:var(--amber)">89</div>
+      <div class="op-label">Manutenções (MAN)</div>
+      <div class="op-sub">7,9% — todos leve (visita técnica)</div>
+      <div style="margin-top:8px;font-size:11px;color:var(--muted)">Stop médio: 15–20 min</div>
+    </div>
+    <div class="op-card">
+      <div class="op-icon">🔄</div>
+      <div class="op-val" style="color:var(--purple)">83</div>
+      <div class="op-label">MAN TRO (troca)</div>
+      <div class="op-sub">7,3% — maior taxa falha ~19%</div>
+      <div style="margin-top:8px;font-size:11px;color:var(--muted)">Produto incomp. = risco</div>
+    </div>
+    <div class="op-card">
+      <div class="op-icon">🔃</div>
+      <div class="op-val">41</div>
+      <div class="op-label">Trocas (TRO)</div>
+      <div class="op-sub">3,6%</div>
+      <div style="margin-top:8px;font-size:11px;color:var(--muted)">Pesado: 23 · Leve: 18</div>
+    </div>
+    <div class="op-card">
+      <div class="op-icon">💰</div>
+      <div class="op-val">14</div>
+      <div class="op-label">Vendas (VEN)</div>
+      <div class="op-sub">1,2% — taxa mais baixa</div>
+      <div style="margin-top:8px;font-size:11px;color:var(--muted)">46,7% de conclusão</div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">ENT vs RET por semana <span>realizados</span></div>
+      <table class="mini-table">
+        <thead><tr><th>Semana</th><th>Total</th><th>ENT</th><th>RET</th><th>MAN+TRO</th><th>Leve</th><th>Pesado</th></tr></thead>
+        <tbody>
+          <tr><td>Sem. 23 (01–06/06)</td><td class="bold">243</td><td>85</td><td>113</td><td>36</td><td>125</td><td>115</td></tr>
+          <tr><td>Sem. 24 (09–13/06)</td><td class="bold" style="color:var(--green)">276 ↑</td><td>107</td><td>112</td><td>41</td><td>162</td><td>114</td></tr>
+          <tr><td>Sem. 25 (16–20/06)</td><td class="bold" style="color:var(--green)">280 ★</td><td>109</td><td>114</td><td>43</td><td>152</td><td>127</td></tr>
+          <tr><td>Sem. 26 (23–27/06)</td><td class="bold">257</td><td>104</td><td>99</td><td>38</td><td>135</td><td>122</td></tr>
+          <tr><td>Sem. 27 (30/06)</td><td class="bold">78</td><td>23</td><td>41</td><td>14</td><td>44</td><td>33</td></tr>
+          <tr style="background:rgba(255,255,255,.03)"><td><strong>TOTAL</strong></td><td class="bold">1.134</td><td><strong>428</strong></td><td><strong>479</strong></td><td><strong>172</strong></td><td><strong>618</strong></td><td><strong>511</strong></td></tr>
+        </tbody>
+      </table>
+      <div class="alert alert-warn" style="margin-top:12px;font-size:11px">Sem. 25 é o pico de atendimentos (280) e também concentra o maior volume de pesado (127), exigindo mais Bongos disponíveis nessa semana.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Atendimentos por motorista <span>tipo x carga</span></div>
+      <table class="mini-table">
+        <thead><tr><th>Motorista</th><th>ENT</th><th>RET</th><th>MAN</th><th>Leve</th><th>Pesado</th><th>Taxa</th></tr></thead>
+        <tbody>
+          <tr><td>Leandro Lemos</td><td>67</td><td>90</td><td>49</td><td class="bold">205</td><td>14</td><td><span class="badge badge-green">92%</span></td></tr>
+          <tr><td>Caio Luiz</td><td>69</td><td>89</td><td>36</td><td class="bold">184</td><td>24</td><td><span class="badge badge-amber">88%</span></td></tr>
+          <tr><td>Roberto Luiz</td><td>79</td><td>69</td><td>15</td><td>23</td><td class="bold">147</td><td><span class="badge badge-amber">89%</span></td></tr>
+          <tr><td>Fernando Fred.</td><td>63</td><td>71</td><td>23</td><td>44</td><td class="bold">117</td><td><span class="badge badge-green">90%</span></td></tr>
+          <tr><td>Josimar</td><td>55</td><td>53</td><td>10</td><td>23</td><td class="bold">100</td><td><span class="badge badge-red">82%</span></td></tr>
+          <tr><td>Luciano Cardoso</td><td>68</td><td>61</td><td>19</td><td>57</td><td class="bold">94</td><td><span class="badge badge-green">91%</span></td></tr>
+          <tr><td>Andrey Gama</td><td>14</td><td>8</td><td>10</td><td class="bold">34</td><td>0</td><td><span class="badge badge-green">92%</span></td></tr>
+          <tr><td>Andrey Gama</td><td>9</td><td>14</td><td>7</td><td class="bold">30</td><td>0</td><td><span class="badge badge-amber">83%</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div><!-- end services -->
+
+<!-- ===== REGIONS ===== -->
+<div id="p-regions" class="page">
+  <div class="kpi-row" style="grid-template-columns:repeat(5,1fr)">
+    <div class="kpi" style="--accent-color:var(--accent)">
+      <div class="kpi-label">Região Metr. RJ</div>
+      <div class="kpi-val" style="color:var(--accent)">673</div>
+      <div class="kpi-sub">59,3% · Rio de Janeiro</div>
+    </div>
+    <div class="kpi" style="--accent-color:#7dd3fc">
+      <div class="kpi-label">Outros/RJ</div>
+      <div class="kpi-val">212</div>
+      <div class="kpi-sub">18,7% · interior e litoral</div>
+    </div>
+    <div class="kpi" style="--accent-color:var(--teal)">
+      <div class="kpi-label">Grande Niterói</div>
+      <div class="kpi-val" style="color:var(--teal)">117</div>
+      <div class="kpi-sub">10,3% · Niterói, SG, Maricá</div>
+    </div>
+    <div class="kpi" style="--accent-color:var(--amber)">
+      <div class="kpi-label">Baixada Fluminense</div>
+      <div class="kpi-val" style="color:var(--amber)">110</div>
+      <div class="kpi-sub">9,7% · Caxias, NI, SJM</div>
+    </div>
+    <div class="kpi" style="--accent-color:var(--purple)">
+      <div class="kpi-label">Minas Gerais</div>
+      <div class="kpi-val" style="color:var(--purple)">22</div>
+      <div class="kpi-sub">1,9% · operação Izaac</div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Regiões — leve x pesado</div>
+      <div class="bar-chart" style="gap:12px">
+        <div>
+          <div class="stacked-label" style="margin-bottom:6px"><span>Região Metropolitana RJ</span><span class="bold">673</span></div>
+          <div class="stacked-bar">
+            <div class="stacked-seg" style="width:57.2%;background:var(--accent)">Leve 385</div>
+            <div class="stacked-seg" style="width:42.4%;background:var(--purple)">Pesado 285</div>
+          </div>
+        </div>
+        <div>
+          <div class="stacked-label" style="margin-bottom:6px"><span>Outros/RJ</span><span class="bold">212</span></div>
+          <div class="stacked-bar">
+            <div class="stacked-seg" style="width:45.3%;background:var(--accent)">Leve 96</div>
+            <div class="stacked-seg" style="width:53.8%;background:var(--purple)">Pesado 114</div>
+          </div>
+        </div>
+        <div>
+          <div class="stacked-label" style="margin-bottom:6px"><span>Grande Niterói</span><span class="bold">117</span></div>
+          <div class="stacked-bar">
+            <div class="stacked-seg" style="width:62.4%;background:var(--accent)">Leve 73</div>
+            <div class="stacked-seg" style="width:37.6%;background:var(--purple)">Pesado 44</div>
+          </div>
+        </div>
+        <div>
+          <div class="stacked-label" style="margin-bottom:6px"><span>Baixada Fluminense</span><span class="bold">110</span></div>
+          <div class="stacked-bar">
+            <div class="stacked-seg" style="width:47.3%;background:var(--accent)">Leve 52</div>
+            <div class="stacked-seg" style="width:52.7%;background:var(--purple)">Pesado 58</div>
+          </div>
+        </div>
+        <div>
+          <div class="stacked-label" style="margin-bottom:6px"><span>Minas Gerais</span><span class="bold">22</span></div>
+          <div class="stacked-bar">
+            <div class="stacked-seg" style="width:54.5%;background:var(--accent)">Leve 12</div>
+            <div class="stacked-seg" style="width:45.5%;background:var(--purple)">Pesado 10</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:16px;margin-top:4px">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div><span class="legend-label">Leve</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div><span class="legend-label">Pesado</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Cidades — volume de atendimento</div>
+      <div class="bar-chart">
+        <div class="bar-item"><span class="bar-item-label">Rio de Janeiro</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--accent)"></div></div><span class="bar-val bold">764</span></div>
+        <div class="bar-item"><span class="bar-item-label">Niterói</span><div class="bar-track"><div class="bar-fill" style="width:10.1%;background:var(--teal)"></div></div><span class="bar-val">77</span></div>
+        <div class="bar-item"><span class="bar-item-label">Duque de Caxias</span><div class="bar-track"><div class="bar-fill" style="width:5.4%;background:var(--amber)"></div></div><span class="bar-val">41</span></div>
+        <div class="bar-item"><span class="bar-item-label">São Gonçalo</span><div class="bar-track"><div class="bar-fill" style="width:4.2%;background:var(--amber)"></div></div><span class="bar-val">32</span></div>
+        <div class="bar-item"><span class="bar-item-label">Nova Iguaçu</span><div class="bar-track"><div class="bar-fill" style="width:2.2%;background:var(--amber)"></div></div><span class="bar-val">17</span></div>
+        <div class="bar-item"><span class="bar-item-label">São João de Meriti</span><div class="bar-track"><div class="bar-fill" style="width:2.2%;background:var(--amber)"></div></div><span class="bar-val">17</span></div>
+        <div class="bar-item"><span class="bar-item-label">Belford Roxo</span><div class="bar-track"><div class="bar-fill" style="width:2.1%;background:var(--amber)"></div></div><span class="bar-val">16</span></div>
+        <div class="bar-item"><span class="bar-item-label">Nilópolis</span><div class="bar-track"><div class="bar-fill" style="width:1.7%;background:var(--amber)"></div></div><span class="bar-val">13</span></div>
+        <div class="bar-item"><span class="bar-item-label">Maricá</span><div class="bar-track"><div class="bar-fill" style="width:1.4%;background:var(--teal)"></div></div><span class="bar-val">11</span></div>
+        <div class="bar-item"><span class="bar-item-label">Belo Horizonte</span><div class="bar-track"><div class="bar-fill" style="width:1.3%;background:var(--purple)"></div></div><span class="bar-val">10</span></div>
+      </div>
+      <div class="alert alert-info" style="margin-top:12px;font-size:11px">Rio de Janeiro concentra 67,3% dos atendimentos — confirma que a base Taquara (Zona Oeste/Centro) é o principal hub operacional do mês.</div>
+    </div>
+  </div>
+</div><!-- end regions -->
+
+<!-- ===== PRODUCTS ===== -->
+<div id="p-products" class="page">
+  <div class="g3">
+    <div class="card">
+      <div class="card-title">Top SKU — Entregas (ENT)</div>
+      <div class="bar-chart">
+        <div class="bar-item"><span class="bar-item-label">1151 · Colchão D28</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--purple)"></div></div><span class="bar-val bold">137</span></div>
+        <div class="bar-item"><span class="bar-item-label">1064 · Poltrona Mot. Executive</span><div class="bar-track"><div class="bar-fill" style="width:62.8%;background:var(--purple)"></div></div><span class="bar-val">86</span></div>
+        <div class="bar-item"><span class="bar-item-label">1006 · Cama Motor. 3M Comfort</span><div class="bar-track"><div class="bar-fill" style="width:38.7%;background:var(--amber)"></div></div><span class="bar-val">53</span></div>
+        <div class="bar-item"><span class="bar-item-label">1046 · Cadeira Rodas Standard</span><div class="bar-track"><div class="bar-fill" style="width:27.7%;background:var(--accent)"></div></div><span class="bar-val">38</span></div>
+        <div class="bar-item"><span class="bar-item-label">1047 · Cadeira Rodas Comfort</span><div class="bar-track"><div class="bar-fill" style="width:23.4%;background:var(--accent)"></div></div><span class="bar-val">32</span></div>
+        <div class="bar-item"><span class="bar-item-label">1007 · Cama Motor. 3M Excellence</span><div class="bar-track"><div class="bar-fill" style="width:21.9%;background:var(--amber)"></div></div><span class="bar-val">30</span></div>
+        <div class="bar-item"><span class="bar-item-label">1002 · Cama Manual 3M Standard</span><div class="bar-track"><div class="bar-fill" style="width:16.8%;background:var(--amber)"></div></div><span class="bar-val">23</span></div>
+        <div class="bar-item"><span class="bar-item-label">1039 · Cadeira Higiênica</span><div class="bar-track"><div class="bar-fill" style="width:12.4%;background:var(--teal)"></div></div><span class="bar-val">17</span></div>
+        <div class="bar-item"><span class="bar-item-label">1052 · Cad. Rodas Premium</span><div class="bar-track"><div class="bar-fill" style="width:10.9%;background:var(--accent)"></div></div><span class="bar-val">15</span></div>
+        <div class="bar-item"><span class="bar-item-label">1061 · Poltrona Hosp. Premium</span><div class="bar-track"><div class="bar-fill" style="width:10.2%;background:var(--purple)"></div></div><span class="bar-val">14</span></div>
+      </div>
+      <div style="display:flex;gap:12px;margin-top:10px">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div><span class="legend-label">Pesado</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div><span class="legend-label">Pesado</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div><span class="legend-label">Leve</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div><span class="legend-label">Leve</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Top SKU — Retiradas (RET)</div>
+      <div class="bar-chart">
+        <div class="bar-item"><span class="bar-item-label">1151 · Colchão D28</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--purple)"></div></div><span class="bar-val bold">125</span></div>
+        <div class="bar-item"><span class="bar-item-label">1064 · Poltrona Mot. Executive</span><div class="bar-track"><div class="bar-fill" style="width:52%;background:var(--purple)"></div></div><span class="bar-val">65</span></div>
+        <div class="bar-item"><span class="bar-item-label">1047 · Cadeira Rodas Comfort</span><div class="bar-track"><div class="bar-fill" style="width:42.4%;background:var(--accent)"></div></div><span class="bar-val">53</span></div>
+        <div class="bar-item"><span class="bar-item-label">1046 · Cadeira Rodas Standard</span><div class="bar-track"><div class="bar-fill" style="width:39.2%;background:var(--accent)"></div></div><span class="bar-val">49</span></div>
+        <div class="bar-item"><span class="bar-item-label">1006 · Cama Motor. 3M Comfort</span><div class="bar-track"><div class="bar-fill" style="width:36.8%;background:var(--amber)"></div></div><span class="bar-val">46</span></div>
+        <div class="bar-item"><span class="bar-item-label">1007 · Cama Motor. 3M Excellence</span><div class="bar-track"><div class="bar-fill" style="width:21.6%;background:var(--amber)"></div></div><span class="bar-val">27</span></div>
+        <div class="bar-item"><span class="bar-item-label">1052 · Cad. Rodas Premium</span><div class="bar-track"><div class="bar-fill" style="width:17.6%;background:var(--accent)"></div></div><span class="bar-val">22</span></div>
+        <div class="bar-item"><span class="bar-item-label">1003 · Cama Manual 3M Comfort</span><div class="bar-track"><div class="bar-fill" style="width:16%;background:var(--amber)"></div></div><span class="bar-val">20</span></div>
+        <div class="bar-item"><span class="bar-item-label">1014 · Andador Dobrável</span><div class="bar-track"><div class="bar-fill" style="width:15.2%;background:var(--teal)"></div></div><span class="bar-val">19</span></div>
+        <div class="bar-item"><span class="bar-item-label">1053 · Cad. Rodas Excel. Obeso</span><div class="bar-track"><div class="bar-fill" style="width:14.4%;background:var(--accent)"></div></div><span class="bar-val">18</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Top SKU — Manutenções (MAN+MAN TRO)</div>
+      <div class="bar-chart">
+        <div class="bar-item"><span class="bar-item-label">1006 · Cama Motor. 3M Comfort</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--amber)"></div></div><span class="bar-val bold">45</span></div>
+        <div class="bar-item"><span class="bar-item-label">1151 · Colchão D28</span><div class="bar-track"><div class="bar-fill" style="width:57.8%;background:var(--purple)"></div></div><span class="bar-val">26</span></div>
+        <div class="bar-item"><span class="bar-item-label">1002 · Cama Manual 3M Standard</span><div class="bar-track"><div class="bar-fill" style="width:46.7%;background:var(--amber)"></div></div><span class="bar-val">21</span></div>
+        <div class="bar-item"><span class="bar-item-label">1047 · Cadeira Rodas Comfort</span><div class="bar-track"><div class="bar-fill" style="width:24.4%;background:var(--accent)"></div></div><span class="bar-val">11</span></div>
+        <div class="bar-item"><span class="bar-item-label">1007 · Cama Motor. 3M Excellence</span><div class="bar-track"><div class="bar-fill" style="width:22.2%;background:var(--amber)"></div></div><span class="bar-val">10</span></div>
+        <div class="bar-item"><span class="bar-item-label">1066 · Colchão Pneumático</span><div class="bar-track"><div class="bar-fill" style="width:17.8%;background:var(--teal)"></div></div><span class="bar-val">8</span></div>
+        <div class="bar-item"><span class="bar-item-label">1003 · Cama Manual 3M Comfort</span><div class="bar-track"><div class="bar-fill" style="width:15.6%;background:var(--amber)"></div></div><span class="bar-val">7</span></div>
+        <div class="bar-item"><span class="bar-item-label">1005 · Cama Motor. 2M Standard</span><div class="bar-track"><div class="bar-fill" style="width:11.1%;background:var(--amber)"></div></div><span class="bar-val">5</span></div>
+        <div class="bar-item"><span class="bar-item-label">1046 · Cadeira Rodas Standard</span><div class="bar-track"><div class="bar-fill" style="width:11.1%;background:var(--accent)"></div></div><span class="bar-val">5</span></div>
+        <div class="bar-item"><span class="bar-item-label">1053 · Cad. Rodas Excel. Obeso</span><div class="bar-track"><div class="bar-fill" style="width:8.9%;background:var(--accent)"></div></div><span class="bar-val">4</span></div>
+      </div>
+      <div class="alert alert-warn" style="margin-top:12px;font-size:11px">SKU 1006 (Cama Motorizada 3M Comfort) lidera manutenções com 45 ocorrências — o produto mais manutenível da frota. Avaliar se o volume reflete desgaste acelerado ou modelo mais popular.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Produtos mais movimentados — visão consolidada</div>
+    <table class="mini-table">
+      <thead><tr><th>SKU</th><th>Produto</th><th>Class.</th><th>ENT</th><th>RET</th><th>MAN</th><th>Total mov.</th><th>Perfil</th></tr></thead>
+      <tbody>
+        <tr><td>1151</td><td>1151 · Colchão Hospitalar D28</td><td><span class="badge badge-purple">PESADO</span></td><td>137</td><td>125</td><td>26</td><td class="bold">288</td><td>Sempre acompanha cama</td></tr>
+        <tr><td>1064</td><td>1064 · Poltrona Mot. Executive</td><td><span class="badge badge-purple">PESADO</span></td><td>86</td><td>65</td><td>3</td><td class="bold">154</td><td>Alta rotatividade</td></tr>
+        <tr><td>1006</td><td>1006 · Cama Motor. 3M Comfort</td><td><span class="badge badge-purple">PESADO</span></td><td>53</td><td>46</td><td>45</td><td class="bold">144</td><td>Mais manutenível</td></tr>
+        <tr><td>1047</td><td>1047 · Cadeira Rodas Comfort</td><td><span class="badge badge-blue">LEVE</span></td><td>32</td><td>53</td><td>11</td><td class="bold">96</td><td>RET &gt; ENT — alta rotação</td></tr>
+        <tr><td>1046</td><td>1046 · Cadeira Rodas Standard</td><td><span class="badge badge-blue">LEVE</span></td><td>38</td><td>49</td><td>5</td><td class="bold">92</td><td>Volume mais alto de leve</td></tr>
+        <tr><td>1007</td><td>1007 · Cama Motor. 3M Excellence</td><td><span class="badge badge-purple">PESADO</span></td><td>30</td><td>27</td><td>10</td><td class="bold">67</td><td>Premium — menor manutenção</td></tr>
+        <tr><td>1002</td><td>1002 · Cama Manual 3M Standard</td><td><span class="badge badge-purple">PESADO</span></td><td>23</td><td>18</td><td>21</td><td class="bold">62</td><td>Alta necessidade de manutenção</td></tr>
+        <tr><td>1003</td><td>1003 · Cama Manual 3M Comfort</td><td><span class="badge badge-purple">PESADO</span></td><td>14</td><td>20</td><td>7</td><td class="bold">41</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div><!-- end products -->
+
+<!-- ===== FLEET ===== -->
+<div id="p-fleet" class="page">
+
+  <div class="alert alert-info" style="margin-bottom:16px">
+    <strong>Análise de adequação:</strong> A frota atual tem 7 veículos rastreados com 21.850 km percorridos em junho. A análise compara: capacidade de carga vs. demanda, distância vs. tipo de rota, e produtividade operacional (GPS Cobli).
+  </div>
+
+  <div class="card" style="margin-bottom:16px;overflow-x:auto">
+    <div class="card-title">Frota — painel completo (dados GPS Cobli)</div>
+    <table class="mini-table">
+      <thead><tr><th>Placa</th><th>Tipo</th><th>CD</th><th>Carga</th><th>Dias ativos</th><th>Paradas GPS</th><th>Stop médio</th><th>Transit médio</th><th>% Produtivo</th><th>Km total</th><th>Km/dia</th><th>Avaliação</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="bold" style="color:var(--accent)">SRS4E22</td><td>Bongo</td><td>Taquara</td><td><span class="badge badge-amber">Pesado</span></td>
+          <td>20</td><td>172</td><td>20,4 min</td><td>20,7 min</td><td class="bold" style="color:var(--green)">49,6% ★</td>
+          <td>1.766</td><td>88</td><td><span class="badge badge-green">Ótimo</span></td>
+        </tr>
+        <tr>
+          <td class="bold" style="color:var(--accent)">LVE6H69</td><td>Kwid</td><td>Taquara</td><td><span class="badge badge-blue">Leve</span></td>
+          <td>27</td><td>304</td><td>15,0 min</td><td>23,5 min</td><td class="bold" style="color:var(--green)">38,9%</td>
+          <td>4.846</td><td>180</td><td><span class="badge badge-green">Bom</span></td>
+        </tr>
+        <tr>
+          <td class="bold" style="color:var(--accent)">SSC4H51</td><td>Bongo</td><td>Irajá</td><td><span class="badge badge-amber">Pesado</span></td>
+          <td>24</td><td>282</td><td>12,9 min</td><td>19,0 min</td><td class="bold" style="color:var(--green)">40,5%</td>
+          <td>2.587</td><td>108</td><td><span class="badge badge-green">Bom</span></td>
+        </tr>
+        <tr>
+          <td class="bold" style="color:var(--accent)">SSC4H30</td><td>Bongo</td><td>Irajá</td><td><span class="badge badge-amber">Pesado</span></td>
+          <td>24</td><td>302</td><td>11,9 min</td><td>20,1 min</td><td class="bold" style="color:var(--teal)">37,1%</td>
+          <td>3.128</td><td>130</td><td><span class="badge badge-green">Bom</span></td>
+        </tr>
+        <tr>
+          <td class="bold" style="color:var(--accent)">SSC4H40</td><td>Bongo</td><td>Irajá</td><td><span class="badge badge-amber">Pesado</span></td>
+          <td>15</td><td>133</td><td>16,0 min</td><td>23,3 min</td><td class="bold" style="color:var(--amber)">40,7%</td>
+          <td>1.439</td><td>96</td><td><span class="badge badge-amber">Atenção</span></td>
+        </tr>
+        <tr>
+          <td class="bold" style="color:var(--accent)">FDC9H44</td><td>Saveiro</td><td>Niterói</td><td><span class="badge badge-blue">Leve+Pes.</span></td>
+          <td>24</td><td>351</td><td>12,5 min</td><td>23,0 min</td><td class="bold" style="color:var(--amber)">35,2%</td>
+          <td>5.154</td><td>215</td><td><span class="badge badge-amber">Atenção</span></td>
+        </tr>
+        <tr>
+          <td class="bold" style="color:var(--accent)">SYR2D09</td><td>Saveiro</td><td>Taquara</td><td><span class="badge badge-blue">Leve</span></td>
+          <td>23</td><td>322</td><td>8,7 min</td><td>20,7 min</td><td class="bold" style="color:var(--red)">29,7%</td>
+          <td>2.930</td><td>127</td><td><span class="badge badge-amber">Verificar</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Demanda de Bongo (pesado) vs. disponibilidade</div>
+      <div style="margin-bottom:14px">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Atendimentos pesados (ENT+RET+TRO) que demandam Bongo ou Saveiro-Niterói:</div>
+        <div style="font-size:28px;font-weight:700;color:var(--amber)">509</div>
+        <div style="font-size:11px;color:var(--muted)">em 23 dias úteis = 22,1 atend. pesados/dia</div>
+      </div>
+      <div class="sep"></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Capacidade disponível (Bongos ativos/dia):</div>
+      <div class="bar-chart">
+        <div class="bar-item"><span class="bar-item-label sm">SRS4E22</span><div class="bar-track"><div class="bar-fill" style="width:83.3%;background:var(--green)"></div></div><span class="bar-val">20/24 dias</span></div>
+        <div class="bar-item"><span class="bar-item-label sm">SSC4H51</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--green)"></div></div><span class="bar-val">24/24 dias</span></div>
+        <div class="bar-item"><span class="bar-item-label sm">SSC4H30</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--green)"></div></div><span class="bar-val">24/24 dias</span></div>
+        <div class="bar-item"><span class="bar-item-label sm">SSC4H40</span><div class="bar-track"><div class="bar-fill" style="width:62.5%;background:var(--amber)"></div></div><span class="bar-val" style="color:var(--amber)">15/24 dias</span></div>
+        <div class="bar-item"><span class="bar-item-label sm">FDC9H44</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--teal)"></div></div><span class="bar-val">24/24 dias</span></div>
+      </div>
+      <div class="alert alert-warn" style="margin-top:12px;font-size:11px">SSC4H40 disponível em apenas 62,5% dos dias — veículo substituto de Josimar (desligado) precisa ser alocado com 100% de disponibilidade para manter a capacidade pesada.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Análise de adequação da frota</div>
+      <div class="bar-chart" style="gap:12px">
+
+        <div style="padding:10px;background:var(--surface2);border-radius:8px;margin-bottom:4px">
+          <div style="font-size:11px;font-weight:700;color:var(--green);margin-bottom:6px">✓ Veículos leves — adequados</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.7">
+            Kwid (LVE6H69): 180 km/dia, 304 paradas/mês, 38,9% produtivo. Atende bem a demanda leve de Taquara.<br>
+            Saveiro Taquara (SYR2D09): 127 km/dia, 322 paradas/mês, stop médio mais rápido (8,7 min). Adequado para volume alto de leve.
+          </div>
+        </div>
+
+        <div style="padding:10px;background:var(--surface2);border-radius:8px;margin-bottom:4px">
+          <div style="font-size:11px;font-weight:700;color:var(--green);margin-bottom:6px">✓ Bongo Taquara (SRS4E22) — referência</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.7">
+            Melhor % produtivo (49,6%), menor distância (88 km/dia). Rota compacta, bem sequenciada. Modelo de eficiência para os demais Bongos.
+          </div>
+        </div>
+
+        <div style="padding:10px;background:rgba(245,166,35,.08);border:1px solid rgba(245,166,35,.2);border-radius:8px;margin-bottom:4px">
+          <div style="font-size:11px;font-weight:700;color:var(--amber);margin-bottom:6px">⚠ Saveiro Niterói (FDC9H44) — maior esforço</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.7">
+            215 km/dia — maior da frota. 35,2% produtivo — estrutural pela extensão Niterói–Lagos. Único veículo com demanda mista (leve+pesado). Considerar se o volume de pesado (65 atend.) justifica Bongo complementar para a rota de Lagos em dias de pico.
+          </div>
+        </div>
+
+        <div style="padding:10px;background:rgba(232,92,92,.08);border:1px solid rgba(232,92,92,.2);border-radius:8px">
+          <div style="font-size:11px;font-weight:700;color:var(--red);margin-bottom:6px">✗ SSC4H40 — disponibilidade crítica</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.7">
+            Apenas 15 dias ativos (62,5%). Com Josimar desligado, este veículo precisa de novo motorista com alocação integral para não comprometer a capacidade pesada — especialmente na semana 25 (pico de pesado: 127 atend.).
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:0">
+    <div class="card-title">Distância x Volume x Produtividade — visão comparativa</div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px">
+      <!-- FDC9H44 -->
+      <div style="text-align:center;padding:10px;background:var(--surface2);border-radius:8px">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:6px">FDC9H44</div>
+        <div style="font-size:16px;font-weight:700;color:var(--amber)">5.154</div><div style="font-size:9px;color:var(--muted)">km</div>
+        <div style="margin:6px 0;height:1px;background:var(--border)"></div>
+        <div style="font-size:14px;font-weight:700">351</div><div style="font-size:9px;color:var(--muted)">paradas</div>
+        <div style="margin:6px 0;height:1px;background:var(--border)"></div>
+        <div style="font-size:14px;font-weight:700;color:var(--amber)">35%</div><div style="font-size:9px;color:var(--muted)">produtivo</div>
+      </div>
+      <!-- LVE6H69 -->
+      <div style="text-align:center;padding:10px;background:var(--surface2);border-radius:8px">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:6px">LVE6H69</div>
+        <div style="font-size:16px;font-weight:700;color:var(--accent)">4.846</div><div style="font-size:9px;color:var(--muted)">km</div>
+        <div style="margin:6px 0;height:1px;background:var(--border)"></div>
+        <div style="font-size:14px;font-weight:700">304</div><div style="font-size:9px;color:var(--muted)">paradas</div>
+        <div style="margin:6px 0;height:1px;background:var(--border)"></div>
+        <div style="font-size:14px;font-weight:700;color:var(--green)">39%</div><div style="font-size:9px;color:var(--muted)">produtivo</div>
+      </div>
+      <!-- SRS4E22 -->
+      <div style="text-align:center;padding:10px;background:rgba(45,212,160,.08);border:1px solid rgba(45,212,160,.2);border-radius:8px">
+        <div style="font-size:10px;color:var(--green);margin-bottom:6px">SRS4E22 ★</div>
+        <div style="font-size:16px;font-weight:700;color:var(--green)">1.766</div><div style="font-size:9px;color:var(--muted)">km</div>
+        <div style="margin:6px 0;height:1px;background:var(--border)"></div>
+        <div style="font-size:14px;font-weight:700">172</div><div style="font-size:9px;color:var(--muted)">paradas</div>
+        <div style="margin:6px 0;height:1px;background:var(--border)"></div>
+        <div style="font-size:14px;font-weight:700;color:var(--green)">50%</div><div style="font-size:9px;color:var(--muted)">produtivo</div>
+      </div>
+      <!-- SSC4H30 -->
+      <div style="text-align:center;padding:10px;background:var(--surface2);border-radius:8px">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:6px">SSC4H30</div>
+        <div style="font-size:16px;font-weight:700">3.128</div><div style="font-size:9px;color:var(--muted)">km</div>
+        <div style="margin:6px 0;height:1px;background:var(--border)"></div>
+        <div style="font-size:14px;font-weight:700">302</div><div style="font-size:9px;color:var(--muted)">paradas</div>
+        <div style="margin:6px 0;height:1px;background:var(--border)"></div>
+        <div style="font-size:14px;font-weight:700;color:var(--teal)">37%</div><div style="font-size:9px;color:var(--muted)">produtivo</div>
+      </div>
+      <!-- SSC4H40 -->
+      <div style="text-align:center;padding:10px;background:rgba(232,92,92,.08);border:1px solid rgba(232,92,92,.2);border-radius:8px">
+        <div style="font-size:10px;color:var(--red);margin-bottom:6px">SSC4H40 !</div>
+        <div style="font-size:16px;font-weight:700;color:var(--red)">1.439</div><div style="font-size:9px;color:var(--muted)">km</div>
+        <div style="margin:6px 0;height:1px;background:var(--border)"></div>
+        <div style="font-size:14px;font-weight:700">133</div><div style="font-size:9px;color:var(--muted)">paradas</div>
+        <div style="margin:6px 0;height:1px;background:var(--border)"></div>
+        <div style="font-size:14px;font-weight:700;color:var(--amber)">41%</div><div style="font-size:9px;color:var(--muted)">produtivo</div>
+      </div>
+      <!-- SSC4H51 -->
+      <div style="text-align:center;padding:10px;background:var(--surface2);border-radius:8px">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:6px">SSC4H51</div>
+        <div style="font-size:16px;font-weight:700">2.587</div><div style="font-size:9px;color:var(--muted)">km</div>
+        <div style="margin:6px 0;height:1px;background:var(--border)"></div>
+        <div style="font-size:14px;font-weight:700">282</div><div style="font-size:9px;color:var(--muted)">paradas</div>
+        <div style="margin:6px 0;height:1px;background:var(--border)"></div>
+        <div style="font-size:14px;font-weight:700;color:var(--green)">41%</div><div style="font-size:9px;color:var(--muted)">produtivo</div>
+      </div>
+      <!-- SYR2D09 -->
+      <div style="text-align:center;padding:10px;background:var(--surface2);border-radius:8px">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:6px">SYR2D09</div>
+        <div style="font-size:16px;font-weight:700">2.930</div><div style="font-size:9px;color:var(--muted)">km</div>
+        <div style="margin:6px 0;height:1px;background:var(--border)"></div>
+        <div style="font-size:14px;font-weight:700">322</div><div style="font-size:9px;color:var(--muted)">paradas</div>
+        <div style="margin:6px 0;height:1px;background:var(--border)"></div>
+        <div style="font-size:14px;font-weight:700;color:var(--amber)">30%</div><div style="font-size:9px;color:var(--muted)">produtivo</div>
+      </div>
+    </div>
+  </div>
+
+<!-- ===== CARD: DIMENSIONAMENTO DE FROTA =====-->
+
+<!-- ROUTING QUALITY ANALYSIS -->
+<div class="card" style="margin-bottom:16px">
+  <div class="card-title">🗺 Qualidade do Sequenciamento de Rota <span>eficiência = distância rota ótima ÷ distância executada · 144 rotas analisadas</span></div>
+
+  <div class="alert alert-info" style="margin-bottom:14px;font-size:11px">
+    <strong>Metodologia:</strong> Para cada motorista/dia, comparamos a distância total na sequência real com a rota do vizinho mais próximo (nearest-neighbor). Eficiência 100% = sequência ótima. Km extra = distância percorrida além do mínimo. A análise usa coordenadas de checkout e a ordem de registro no Simpliroute como proxy da sequência executada.
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:16px">
+    <div style="background:var(--surface2);border-radius:8px;padding:10px 12px;text-align:center">
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Eficiência média</div>
+      <div style="font-size:22px;font-weight:700;color:var(--amber)">72,0%</div>
+      <div style="font-size:10px;color:var(--muted)">144 rotas analisadas</div>
+    </div>
+    <div style="background:var(--surface2);border-radius:8px;padding:10px 12px;text-align:center">
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Km extra total/mês</div>
+      <div style="font-size:22px;font-weight:700;color:var(--red)">4.010 km</div>
+      <div style="font-size:10px;color:var(--muted)">~28 km extra/rota</div>
+    </div>
+    <div style="background:var(--surface2);border-radius:8px;padding:10px 12px;text-align:center">
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Rotas ef. &lt;70%</div>
+      <div style="font-size:22px;font-weight:700;color:var(--red)">110 / 144</div>
+      <div style="font-size:10px;color:var(--muted)">76% das rotas</div>
+    </div>
+    <div style="background:var(--surface2);border-radius:8px;padding:10px 12px;text-align:center">
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Maior desvio único</div>
+      <div style="font-size:22px;font-weight:700;color:var(--red)">65,7 km</div>
+      <div style="font-size:10px;color:var(--muted)">Roberto · 20/06</div>
+    </div>
+    <div style="background:var(--surface2);border-radius:8px;padding:10px 12px;text-align:center">
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Potencial economia</div>
+      <div style="font-size:22px;font-weight:700;color:var(--green)">~3.500 km</div>
+      <div style="font-size:10px;color:var(--muted)">c/ ef. média de 90%</div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+    <div>
+      <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">Eficiência média por motorista</div>
+      <div class="bar-chart">
+        <div class="bar-item"><span class="bar-item-label">Fernando (Sav.Nit)</span><div class="bar-track"><div class="bar-fill" style="width:76%;background:var(--teal)"></div></div><span class="bar-val">68,5%</span></div>
+        <div class="bar-item"><span class="bar-item-label">Caio (Kwid)</span><div class="bar-track"><div class="bar-fill" style="width:74.7%;background:var(--teal)"></div></div><span class="bar-val">67,2%</span></div>
+        <div class="bar-item"><span class="bar-item-label">Fernando (Bongo)</span><div class="bar-track"><div class="bar-fill" style="width:73%;background:var(--teal)"></div></div><span class="bar-val">65,9%</span></div>
+        <div class="bar-item"><span class="bar-item-label">Roberto (Bongo)</span><div class="bar-track"><div class="bar-fill" style="width:69.8%;background:var(--accent)"></div></div><span class="bar-val">62,8%</span></div>
+        <div class="bar-item"><span class="bar-item-label">Luciano (Sav.Nit)</span><div class="bar-track"><div class="bar-fill" style="width:66.9%;background:var(--amber)"></div></div><span class="bar-val">60,2%</span></div>
+        <div class="bar-item"><span class="bar-item-label">Josimar (Bongo)</span><div class="bar-track"><div class="bar-fill" style="width:64.4%;background:var(--amber)"></div></div><span class="bar-val">58,0%</span></div>
+        <div class="bar-item"><span class="bar-item-label">Luciano (Bongo)</span><div class="bar-track"><div class="bar-fill" style="width:59%;background:var(--red)"></div></div><span class="bar-val bad">53,1%</span></div>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">Km extra acumulado no mês</div>
+      <div class="bar-chart">
+        <div class="bar-item"><span class="bar-item-label">Roberto (Bongo)</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--red)"></div></div><span class="bar-val bad">925 km</span></div>
+        <div class="bar-item"><span class="bar-item-label">Josimar (Bongo)</span><div class="bar-track"><div class="bar-fill" style="width:68.2%;background:var(--red)"></div></div><span class="bar-val">631 km</span></div>
+        <div class="bar-item"><span class="bar-item-label">Caio (Kwid)</span><div class="bar-track"><div class="bar-fill" style="width:64.1%;background:var(--amber)"></div></div><span class="bar-val">593 km</span></div>
+        <div class="bar-item"><span class="bar-item-label">Fernando (Bongo)</span><div class="bar-track"><div class="bar-fill" style="width:58.4%;background:var(--amber)"></div></div><span class="bar-val">540 km</span></div>
+        <div class="bar-item"><span class="bar-item-label">Luciano (Bongo)</span><div class="bar-track"><div class="bar-fill" style="width:57.1%;background:var(--amber)"></div></div><span class="bar-val">528 km</span></div>
+        <div class="bar-item"><span class="bar-item-label">Luciano (Sav.Nit)</span><div class="bar-track"><div class="bar-fill" style="width:46%;background:var(--accent)"></div></div><span class="bar-val">425 km</span></div>
+        <div class="bar-item"><span class="bar-item-label">Caio (Sav.Nit)</span><div class="bar-track"><div class="bar-fill" style="width:23.3%;background:var(--teal)"></div></div><span class="bar-val">215 km</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pedidos criticos -->
+  <div style="background:rgba(245,166,35,.07);border:1px solid rgba(245,166,35,.2);border-radius:10px;padding:13px 16px;margin-bottom:14px">
+    <div style="font-size:12px;font-weight:700;color:var(--amber);margin-bottom:10px">⚡ Pedidos críticos (mesmo dia) — impacto no sequenciamento</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;font-size:12px;color:var(--muted);line-height:1.7">
+      <div><strong style="color:var(--text);display:block;margin-bottom:4px">Como afetam a rota</strong>
+        Pedidos com urgência são encaixados no final da rota planejada — independente da localização. Criam desvios de última hora que geram km extra real não capturado pelo sistema como ineficiência. Dias com alto volume de ENT (06/06: 61%, 06/13: 50%) podem indicar pico de críticos.
+      </div>
+      <div><strong style="color:var(--text);display:block;margin-bottom:4px">Cidades servidas por múltiplos veículos no mesmo dia</strong>
+        Rio de Janeiro foi atendida por Bongo + veículo leve em <strong style="color:var(--text)">todos os 24 dias</strong> de operação (639 atendimentos). Duque de Caxias teve sobreposição em 7 dias. Isso é estrutural pelo modelo leve×pesado — mas pedidos críticos podem aumentar esse cruzamento sem critério geográfico.
+      </div>
+      <div><strong style="color:var(--text);display:block;margin-bottom:4px">Recomendação</strong>
+        (1) Janela de corte para pedidos do dia até 8h30; (2) reservar 1–2 slots por veículo para inserção de críticos próximos à região planejada; (3) resequenciar automaticamente antes de confirmar a rota quando um crítico é inserido. Nunca inserir no final sem rebalancear.
+      </div>
+    </div>
+  </div>
+
+  <!-- Distribution + actions -->
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:14px">
+    <div style="text-align:center;padding:8px;background:rgba(232,92,92,.1);border-radius:6px"><div style="font-size:16px;font-weight:700;color:var(--red)">44</div><div style="font-size:10px;color:var(--muted)">&lt;50%</div></div>
+    <div style="text-align:center;padding:8px;background:rgba(232,92,92,.07);border-radius:6px"><div style="font-size:16px;font-weight:700;color:var(--red)">35</div><div style="font-size:10px;color:var(--muted)">50–60%</div></div>
+    <div style="text-align:center;padding:8px;background:rgba(245,166,35,.07);border-radius:6px"><div style="font-size:16px;font-weight:700;color:var(--amber)">31</div><div style="font-size:10px;color:var(--muted)">60–70%</div></div>
+    <div style="text-align:center;padding:8px;background:rgba(245,166,35,.04);border-radius:6px"><div style="font-size:16px;font-weight:700">16</div><div style="font-size:10px;color:var(--muted)">70–80%</div></div>
+    <div style="text-align:center;padding:8px;background:rgba(45,212,160,.06);border-radius:6px"><div style="font-size:16px;font-weight:700;color:var(--teal)">10</div><div style="font-size:10px;color:var(--muted)">80–90%</div></div>
+    <div style="text-align:center;padding:8px;background:rgba(45,212,160,.1);border-radius:6px"><div style="font-size:16px;font-weight:700;color:var(--green)">6</div><div style="font-size:10px;color:var(--muted)">90–100%</div></div>
+    <div style="text-align:center;padding:8px;background:rgba(45,212,160,.15);border-radius:6px"><div style="font-size:16px;font-weight:700;color:var(--green)">1</div><div style="font-size:10px;color:var(--muted)">&gt;100%</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+    <div class="alert alert-crit" style="font-size:11px;line-height:1.6"><strong>Prioridade 1 — Roberto:</strong> 925 km extras em 22 dias = 42 km/dia de excesso. Revisar blocos geográficos da rota Irajá → Zona Oeste diariamente antes da saída.</div>
+    <div class="alert alert-warn" style="font-size:11px;line-height:1.6"><strong>Prioridade 2 — Josimar / Luciano Bongo:</strong> 630 e 528 km extras. Ilha do Governador no meio da rota Baixada. Luciano: multi-CD sem padronização de sequência.</div>
+    <div class="alert alert-info" style="font-size:11px;line-height:1.6"><strong>Ação estrutural:</strong> Ativar a otimização automática de sequência no Simpliroute antes de confirmar cada roteiro. Potencial de reduzir 3.500–4.000 km/mês — sem custo adicional.</div>
+  </div>
+</div>
+
+
+<div style="margin-top:20px">
+<div class="card" style="border:1px solid rgba(78,158,255,.3);background:linear-gradient(135deg,rgba(78,158,255,.04) 0%,rgba(45,212,160,.04) 100%)">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:16px;flex-wrap:wrap">
+    <div>
+      <div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px">📊 Dimensionamento — Teste Real com 3 Bongos em Junho</div>
+      <div style="font-size:12px;color:var(--muted)">23 dias úteis · 3 Bongos/dia como padrão (21 dias) · 4º Bongo = substituição por problema mecânico, não reforço operacional</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="badge badge-green">Teste: bem-sucedido</span>
+      <span class="badge badge-green">88,7% com 3 Bongos</span>
+      <span class="badge badge-blue">4º Bongo = reserva técnica</span>
+    </div>
+  </div>
+  <div style="background:rgba(45,212,160,.07);border:1px solid rgba(45,212,160,.25);border-radius:10px;padding:13px 16px;margin-bottom:16px">
+    <div style="font-size:12px;font-weight:700;color:var(--green);margin-bottom:6px">✅ Operação sustentada com 3 Bongos por todo o mês</div>
+    <div style="font-size:12px;color:var(--muted);line-height:1.8">
+      <strong style="color:var(--text)">21 dos 23 dias úteis rodaram com 3 Bongos simultâneos.</strong> Os 2 dias com 4 Bongos não foram reforço planejado — foram <strong style="color:var(--text)">substituição por problema mecânico</strong>: um Bongo parou e outro entrou para cobrir. Isso confirma que junho foi de fato um teste de 3 Bongos, e o 4º funcionou exatamente como reserva técnica. Taxa: <strong style="color:var(--green)">88,7%</strong> — dentro da meta e sem queda relevante frente ao histórico.
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:18px">
+    <div style="background:var(--surface2);border-radius:8px;padding:10px 12px;text-align:center"><div style="font-size:10px;color:var(--muted);margin-bottom:4px">Dias c/ 3 Bongos</div><div style="font-size:22px;font-weight:700;color:var(--green)">21</div><div style="font-size:10px;color:var(--muted)">de 23 úteis (91%)</div></div>
+    <div style="background:var(--surface2);border-radius:8px;padding:10px 12px;text-align:center"><div style="font-size:10px;color:var(--muted);margin-bottom:4px">Taxa conclusão</div><div style="font-size:22px;font-weight:700;color:var(--green)">88,7%</div><div style="font-size:10px;color:var(--muted)">957 de 1.079 prog.</div></div>
+    <div style="background:var(--surface2);border-radius:8px;padding:10px 12px;text-align:center"><div style="font-size:10px;color:var(--muted);margin-bottom:4px">Pesados/dia médio</div><div style="font-size:22px;font-weight:700;color:var(--purple)">16,9</div><div style="font-size:10px;color:var(--muted)">3 Bongos</div></div>
+    <div style="background:var(--surface2);border-radius:8px;padding:10px 12px;text-align:center"><div style="font-size:10px;color:var(--muted);margin-bottom:4px">Pico sem. 25</div><div style="font-size:22px;font-weight:700;color:var(--amber)">127</div><div style="font-size:10px;color:var(--muted)">pesados/sem · 87,5%</div></div>
+    <div style="background:var(--surface2);border-radius:8px;padding:10px 12px;text-align:center"><div style="font-size:10px;color:var(--muted);margin-bottom:4px">4º Bongo usado</div><div style="font-size:22px;font-weight:700;color:var(--accent)">2 dias</div><div style="font-size:10px;color:var(--muted)">falha mecânica</div></div>
+    <div style="background:var(--surface2);border-radius:8px;padding:10px 12px;text-align:center"><div style="font-size:10px;color:var(--muted);margin-bottom:4px">Teto observado</div><div style="font-size:22px;font-weight:700;color:var(--amber)">27 atend.</div><div style="font-size:10px;color:var(--muted)">SSC4H30 em 1 dia</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px">
+    <div style="padding:10px 12px;background:rgba(45,212,160,.07);border:1px solid rgba(45,212,160,.2);border-radius:8px">
+      <div style="font-size:11px;font-weight:700;color:var(--green);margin-bottom:5px">✓ 3 Bongos = configuração adequada</div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.7">Taxa 88,7% sustentada por 21 dias. Sem queda estrutural mesmo na semana de pico. O 4º Bongo não foi necessário operacionalmente — apenas como reserva.</div>
+    </div>
+    <div style="padding:10px 12px;background:rgba(245,166,35,.07);border:1px solid rgba(245,166,35,.2);border-radius:8px">
+      <div style="font-size:11px;font-weight:700;color:var(--amber);margin-bottom:5px">⚠ Confiabilidade mecânica é crítica</div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.7">Com 3 Bongos como padrão, qualquer um fora reduz para 2 — cenário não testado em dia de alta demanda. Manutenção preventiva e plano de contingência são essenciais.</div>
+    </div>
+    <div style="padding:10px 12px;background:rgba(78,158,255,.07);border:1px solid rgba(78,158,255,.2);border-radius:8px">
+      <div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:5px">📐 Gatilho para 4º Bongo permanente</div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.7">Demanda pesada &gt;25/dia por 2+ semanas · taxa conclusão pesada &lt;85% · carteira crescendo &gt;15% sobre junho. <span style="color:var(--red)">Nenhum ativado em junho.</span></div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <div class="alert alert-ok" style="font-size:12px;line-height:1.7"><strong>Conclusão:</strong> Junho validou que 3 Bongos é a configuração adequada para o volume atual. O 4º veículo deve permanecer como reserva técnica — não como operacional fixo. Isso representa redução de custo sem perda de capacidade.</div>
+    <div class="alert alert-warn" style="font-size:12px;line-height:1.7"><strong>Risco residual:</strong> Com 3 veículos e sem folga, uma falha mecânica pode comprometer o dia. Recomenda-se: (1) manutenção preventiva rígida nos 3 Bongos ativos; (2) parceria com prestador externo como contingência para dias com 2 Bongos.</div>
+  </div>
+</div>
+</div>
+
+
+</div><!-- end fleet -->
+
+<!-- ===== DRIVERS ===== -->
+<div id="p-drivers" class="page">
+  <div class="kpi-row">
+    <div class="kpi" style="--accent-color:var(--green)"><div class="kpi-label">Melhor conclusão</div><div class="kpi-val" style="color:var(--green)">92,4%</div><div class="kpi-sub">Leandro Lemos</div></div>
+    <div class="kpi" style="--accent-color:var(--accent)"><div class="kpi-label">Maior volume/dia</div><div class="kpi-val" style="color:var(--accent)">11,3</div><div class="kpi-sub">Andrey Gama par./dia</div></div>
+    <div class="kpi" style="--accent-color:var(--purple)"><div class="kpi-label">Mais carga pesada</div><div class="kpi-val" style="color:var(--purple)">147</div><div class="kpi-sub">Roberto Luiz (pesado)</div></div>
+    <div class="kpi" style="--accent-color:var(--teal)"><div class="kpi-label">Mais carga leve</div><div class="kpi-val" style="color:var(--teal)">205</div><div class="kpi-sub">Leandro Lemos (leve)</div></div>
+    <div class="kpi" style="--accent-color:var(--red)"><div class="kpi-label">Mais ocorrências</div><div class="kpi-val" style="color:var(--red)">28</div><div class="kpi-sub">Caio Luiz</div></div>
+    <div class="kpi" style="--accent-color:var(--amber)"><div class="kpi-label">Maior taxa ocorr.</div><div class="kpi-val" style="color:var(--amber)">17,9%</div><div class="kpi-sub">Josimar (desligado)</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Motoristas — painel completo</div>
+    <table class="mini-table">
+      <thead><tr><th>Motorista</th><th>Total</th><th>ENT</th><th>RET</th><th>MAN</th><th>Leve</th><th>Pesado</th><th>Dias</th><th>Par./dia</th><th>Ocorr.</th><th>Taxa</th><th>Perfil</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="bold">Leandro Lemos</td><td>219</td><td>67</td><td>90</td><td>49</td>
+          <td class="bold" style="color:var(--accent)">205</td><td>14</td><td>22</td><td>10,0</td>
+          <td>18</td><td><span class="badge badge-green">92,4%</span></td><td>Leve · alto volume</td>
+        </tr>
+        <tr>
+          <td class="bold">Caio Luiz</td><td>208</td><td>69</td><td>89</td><td>36</td>
+          <td class="bold">184</td><td>24</td><td>24</td><td>8,7</td>
+          <td style="color:var(--red)">28</td><td><span class="badge badge-amber">88,1%</span></td><td>Leve · múlti. veículo</td>
+        </tr>
+        <tr>
+          <td class="bold">Roberto Luiz</td><td>173</td><td>79</td><td>69</td><td>15</td>
+          <td>23</td><td class="bold" style="color:var(--purple)">147</td><td>22</td><td>7,9</td>
+          <td>22</td><td><span class="badge badge-amber">88,7%</span></td><td>Pesado · Irajá</td>
+        </tr>
+        <tr>
+          <td class="bold">Fernando Fred.</td><td>162</td><td>63</td><td>71</td><td>23</td>
+          <td>44</td><td class="bold" style="color:var(--purple)">117</td><td>22</td><td>7,4</td>
+          <td>19</td><td><span class="badge badge-green">89,5%</span></td><td>Pesado · Niterói/Irajá</td>
+        </tr>
+        <tr>
+          <td class="bold">Luciano Cardoso</td><td>151</td><td>68</td><td>61</td><td>19</td>
+          <td>57</td><td class="bold" style="color:var(--purple)">94</td><td>21</td><td>7,2</td>
+          <td>15</td><td><span class="badge badge-green">91,0%</span></td><td>Pesado · referência GPS</td>
+        </tr>
+        <tr>
+          <td class="bold">Josimar (desl.)</td><td>124</td><td>55</td><td>53</td><td>10</td>
+          <td>23</td><td class="bold" style="color:var(--purple)">100</td><td>20</td><td>6,2</td>
+          <td style="color:var(--red)">27</td><td><span class="badge badge-red">82,1%</span></td><td>Pesado · desligado</td>
+        </tr>
+        <tr>
+          <td class="bold">Andrey Gama</td><td>34</td><td>14</td><td>8</td><td>10</td>
+          <td class="bold">34</td><td>0</td><td>3</td><td>11,3</td>
+          <td>3</td><td><span class="badge badge-green">91,9%</span></td><td>Leve · parcial</td>
+        </tr>
+        <tr>
+          <td class="bold">Andrey Gama</td><td>30</td><td>9</td><td>14</td><td>7</td>
+          <td class="bold">30</td><td>0</td><td>4</td><td>7,5</td>
+          <td>6</td><td><span class="badge badge-amber">83,3%</span></td><td>Leve · parcial</td>
+        </tr>
+        <tr>
+          <td class="bold">Izaac Hendrix</td><td>22</td><td>0</td><td>19</td><td>1</td>
+          <td>12</td><td>10</td><td>5</td><td>4,4</td>
+          <td>3</td><td><span class="badge badge-amber">88,0%</span></td><td>MG · RET exclusivo</td>
+        </tr>
+        <tr>
+          <td class="bold">Diego Siqueira</td><td>11</td><td>4</td><td>5</td><td>2</td>
+          <td>6</td><td>5</td><td>2</td><td>5,5</td>
+          <td>0</td><td><span class="badge badge-green">100%</span></td><td>Niterói · 2 dias</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div><!-- end drivers -->
+
+
+<!-- ===== OCORRÊNCIAS ===== -->
+<div id="p-ocorrencias" class="page">
+
+  <!-- KPIs topo -->
+  <div class="kpi-row" style="grid-template-columns:repeat(7,1fr);margin-bottom:20px">
+    <div class="kpi" style="--accent-color:var(--red)">
+      <div class="kpi-label">Total ocorrências</div>
+      <div class="kpi-val" style="color:var(--red)">141</div>
+      <div class="kpi-sub">11,1% dos 1.275 prog.</div>
+    </div>
+    <div class="kpi" style="--accent-color:#f0908f">
+      <div class="kpi-label">Lado cliente</div>
+      <div class="kpi-val" style="color:#f0908f">128</div>
+      <div class="kpi-sub">90,8% das ocorrências</div>
+    </div>
+    <div class="kpi" style="--accent-color:var(--amber)">
+      <div class="kpi-label">Operação/Comercial</div>
+      <div class="kpi-val" style="color:var(--amber)">13</div>
+      <div class="kpi-sub">9,2% das ocorrências</div>
+    </div>
+    <div class="kpi" style="--accent-color:var(--amber)">
+      <div class="kpi-label">Reagendamentos</div>
+      <div class="kpi-val" style="color:var(--amber)">61</div>
+      <div class="kpi-sub">43,3% · lado cliente</div>
+    </div>
+    <div class="kpi" style="--accent-color:var(--red)">
+      <div class="kpi-label">Cancelamentos</div>
+      <div class="kpi-val" style="color:var(--red)">36</div>
+      <div class="kpi-sub">25,5% · lado cliente</div>
+    </div>
+    <div class="kpi" style="--accent-color:#e87c3e">
+      <div class="kpi-label">Ausências</div>
+      <div class="kpi-val" style="color:#e87c3e">30</div>
+      <div class="kpi-sub">21,3% · lado cliente</div>
+    </div>
+    <div class="kpi" style="--accent-color:var(--purple)">
+      <div class="kpi-label">Semana com mais ocorr.</div>
+      <div class="kpi-val" style="color:var(--purple)">40</div>
+      <div class="kpi-sub">Sem. 25 (16–20/06)</div>
+    </div>
+  </div>
+
+  <div class="g2" style="margin-bottom:16px">
+    <!-- Origem -->
+    <div class="card">
+      <div class="card-title">Classificação por origem <span>141 ocorrências</span></div>
+      <div style="display:flex;gap:24px;align-items:center;margin-bottom:16px">
+        <div style="text-align:center">
+          <div style="font-size:36px;font-weight:700;color:#f0908f">128</div>
+          <div style="font-size:11px;color:var(--muted)">Lado cliente</div>
+          <div style="font-size:13px;font-weight:700;color:#f0908f">90,8%</div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:10px">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">
+              <span style="color:var(--text)">Reagendamento <span style="color:var(--muted);font-size:10px">(cliente)</span></span>
+              <span style="font-weight:700">61</span>
+            </div>
+            <div class="progress-thin"><div class="progress-fill" style="width:47.7%;background:var(--amber)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">
+              <span style="color:var(--text)">Cancelamento <span style="color:var(--muted);font-size:10px">(cliente)</span></span>
+              <span style="font-weight:700">36</span>
+            </div>
+            <div class="progress-thin"><div class="progress-fill" style="width:28.1%;background:var(--red)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">
+              <span style="color:var(--text)">Ausência <span style="color:var(--muted);font-size:10px">(cliente)</span></span>
+              <span style="font-weight:700">30</span>
+            </div>
+            <div class="progress-thin"><div class="progress-fill" style="width:23.4%;background:#e87c3e"></div></div>
+          </div>
+        </div>
+      </div>
+      <div style="height:1px;background:var(--border);margin-bottom:12px"></div>
+      <div style="display:flex;gap:24px;align-items:center">
+        <div style="text-align:center">
+          <div style="font-size:28px;font-weight:700;color:var(--amber)">13</div>
+          <div style="font-size:11px;color:var(--muted)">Operação/Comercial</div>
+          <div style="font-size:13px;font-weight:700;color:var(--amber)">9,2%</div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:10px">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">
+              <span>Qualidade</span><span style="font-weight:700">3</span>
+            </div>
+            <div class="progress-thin"><div class="progress-fill" style="width:23%;background:var(--purple)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">
+              <span>Falha Operacional</span><span style="font-weight:700">3</span>
+            </div>
+            <div class="progress-thin"><div class="progress-fill" style="width:23%;background:var(--red)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">
+              <span>Falha Comercial</span><span style="font-weight:700">3</span>
+            </div>
+            <div class="progress-thin"><div class="progress-fill" style="width:23%;background:var(--amber)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">
+              <span>Outros (endereço, troca, Lalamove)</span><span style="font-weight:700">4</span>
+            </div>
+            <div class="progress-thin"><div class="progress-fill" style="width:31%;background:#7a8099"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Por semana -->
+    <div class="card">
+      <div class="card-title">Ocorrências por semana <span>com breakdown de origem</span></div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="stacked-row">
+          <div class="stacked-label"><span>Sem. 23 — 01–06/06</span><span style="color:var(--text);font-weight:700">28</span></div>
+          <div class="stacked-bar" style="height:22px">
+            <div class="stacked-seg" style="width:89.3%;background:rgba(240,144,143,.7)">Cliente 25</div>
+            <div class="stacked-seg" style="width:10.7%;background:rgba(245,166,35,.7)">Op 3</div>
+          </div>
+        </div>
+        <div class="stacked-row">
+          <div class="stacked-label"><span>Sem. 24 — 09–13/06</span><span style="color:var(--text);font-weight:700">34</span></div>
+          <div class="stacked-bar" style="height:22px">
+            <div class="stacked-seg" style="width:82.4%;background:rgba(240,144,143,.7)">Cliente 28</div>
+            <div class="stacked-seg" style="width:17.6%;background:rgba(245,166,35,.7)">Op 6</div>
+          </div>
+        </div>
+        <div class="stacked-row">
+          <div class="stacked-label"><span>Sem. 25 — 16–20/06 <span class="badge badge-red" style="font-size:9px">pico</span></span><span style="color:var(--red);font-weight:700">40</span></div>
+          <div class="stacked-bar" style="height:22px">
+            <div class="stacked-seg" style="width:100%;background:rgba(240,144,143,.85)">Cliente 40 — sem ocorrências operacionais</div>
+          </div>
+        </div>
+        <div class="stacked-row">
+          <div class="stacked-label"><span>Sem. 26 — 23–27/06</span><span style="color:var(--text);font-weight:700">29</span></div>
+          <div class="stacked-bar" style="height:22px">
+            <div class="stacked-seg" style="width:86.2%;background:rgba(240,144,143,.7)">Cliente 25</div>
+            <div class="stacked-seg" style="width:13.8%;background:rgba(245,166,35,.7)">Op 4</div>
+          </div>
+        </div>
+        <div class="stacked-row">
+          <div class="stacked-label"><span>Sem. 27 — 30/06</span><span style="color:var(--text);font-weight:700">10</span></div>
+          <div class="stacked-bar" style="height:22px">
+            <div class="stacked-seg" style="width:100%;background:rgba(240,144,143,.7)">Cliente 10</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:16px;margin-top:4px">
+          <div class="legend-item"><div class="legend-dot" style="background:rgba(240,144,143,.85)"></div><span class="legend-label">Lado cliente (Reagend.+Cancel.+Ausência)</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:rgba(245,166,35,.7)"></div><span class="legend-label">Operação/Comercial</span></div>
+        </div>
+        <div class="alert alert-warn" style="margin-top:4px;font-size:11px">Sem. 25 é a única semana 100% lado cliente — não houve falha operacional registrada naquela semana, mas foi o pico de ausências (11) e reagendamentos (20).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Por tipo de serviço -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-title">Ocorrências por tipo de serviço <span>com taxa e origem</span></div>
+    <div style="overflow-x:auto">
+    <table class="mini-table">
+      <thead>
+        <tr>
+          <th>Tipo de serviço</th>
+          <th>Realizados</th>
+          <th>Ocorrências</th>
+          <th>Total prog.</th>
+          <th>Taxa ocorr.</th>
+          <th>Reagend.</th>
+          <th>Cancel.</th>
+          <th>Ausência</th>
+          <th>Qualidade</th>
+          <th>Falha Op.</th>
+          <th>Falha Com.</th>
+          <th>Outros</th>
+          <th>Origem predominante</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="type-pill tp-ent">ENT</span> Entrega</td>
+          <td>428</td><td class="bold">43</td><td>471</td>
+          <td><span class="badge badge-amber">9,1%</span></td>
+          <td>11</td><td>23</td><td>2</td><td>3</td><td>0</td><td>3</td><td>1</td>
+          <td><span class="origin-tag origin-client">● Cliente</span></td>
+        </tr>
+        <tr>
+          <td><span class="type-pill tp-ret">RET</span> Retirada</td>
+          <td>479</td><td class="bold" style="color:var(--red)">64</td><td>543</td>
+          <td><span class="badge badge-red">11,8%</span></td>
+          <td>29</td><td>8</td><td>23</td><td>0</td><td>3</td><td>0</td><td>1</td>
+          <td><span class="origin-tag origin-client">● Cliente</span></td>
+        </tr>
+        <tr>
+          <td><span class="type-pill tp-man">MAN</span> Manutenção</td>
+          <td>89</td><td class="bold">14</td><td>103</td>
+          <td><span class="badge badge-red">13,6%</span></td>
+          <td>11</td><td>1</td><td>2</td><td>0</td><td>0</td><td>0</td><td>0</td>
+          <td><span class="origin-tag origin-client">● Cliente</span></td>
+        </tr>
+        <tr>
+          <td><span class="type-pill tp-mantro">MAN TRO</span> Troca c/ manut.</td>
+          <td>83</td><td class="bold" style="color:var(--red)">17</td><td>100</td>
+          <td><span class="badge badge-red">17,0% ⚠</span></td>
+          <td>10</td><td>3</td><td>3</td><td>0</td><td>0</td><td>0</td><td>1</td>
+          <td><span class="origin-tag origin-client">● Cliente</span></td>
+        </tr>
+        <tr>
+          <td><span class="type-pill tp-tro">TRO</span> Troca</td>
+          <td>41</td><td class="bold">2</td><td>43</td>
+          <td><span class="badge badge-green">4,7%</span></td>
+          <td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td>
+          <td><span class="origin-tag origin-client">● Cliente</span></td>
+        </tr>
+        <tr>
+          <td><span class="type-pill tp-ven">VEN</span> Venda</td>
+          <td>14</td><td class="bold">1</td><td>15</td>
+          <td><span class="badge badge-amber">6,7%</span></td>
+          <td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+          <td><span class="origin-tag origin-client">● Cliente</span></td>
+        </tr>
+        <tr style="background:rgba(255,255,255,.03)">
+          <td><strong>TOTAL</strong></td>
+          <td><strong>1.134</strong></td><td class="bold">141</td><td><strong>1.275</strong></td>
+          <td><span class="badge badge-amber">11,1%</span></td>
+          <td><strong>61</strong></td><td><strong>36</strong></td><td><strong>30</strong></td><td><strong>3</strong></td><td><strong>3</strong></td><td><strong>3</strong></td><td><strong>4</strong></td>
+          <td>—</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+      <div class="alert alert-crit" style="font-size:11px"><strong>MAN TRO</strong> tem a maior taxa de ocorrência (17%). Trocas com manutenção são suscetíveis a cliente ausente e reagendamento — produto entregue depende de janela agendada e presença do paciente.</div>
+      <div class="alert alert-warn" style="font-size:11px"><strong>RET (Retirada)</strong> concentra o maior volume absoluto (64) e a maior taxa de ausência (23 casos). Paciente em domicílio pode ter alta hospitalar inesperada ou recusa de devolução. Confirmação D-0 é crítica para retiradas.</div>
+    </div>
+  </div>
+
+  <!-- Ranking motoristas -->
+  <div class="card">
+    <div class="card-title">Ranking de motoristas por ocorrências <span>com breakdown detalhado</span></div>
+    <table class="mini-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Motorista</th>
+          <th>Total</th>
+          <th>Taxa ocorr.</th>
+          <th>Reagend.</th>
+          <th>Cancel.</th>
+          <th>Ausência</th>
+          <th>Qualidade</th>
+          <th>Falha Op.</th>
+          <th>Falha Com.</th>
+          <th>Outros</th>
+          <th>Cliente</th>
+          <th>Operação</th>
+          <th>ENT</th>
+          <th>RET</th>
+          <th>MAN</th>
+          <th>MAN TRO</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="rank-num" style="color:var(--red)">1</td>
+          <td class="bold">Caio Luiz</td>
+          <td class="bold" style="color:var(--red)">28</td>
+          <td><span class="badge badge-red">11,9%</span></td>
+          <td>10</td><td>6</td><td>7</td><td>2</td><td>1</td><td>0</td><td>2</td>
+          <td><span class="badge badge-red">23</span></td><td><span class="badge badge-amber">5</span></td>
+          <td>7</td><td>10</td><td>8</td><td>1</td>
+        </tr>
+        <tr>
+          <td class="rank-num" style="color:var(--red)">2</td>
+          <td class="bold">Josimar <span style="font-size:10px;color:var(--muted)">(desligado)</span></td>
+          <td class="bold" style="color:var(--red)">27</td>
+          <td><span class="badge badge-red">17,9%</span></td>
+          <td>16</td><td>8</td><td>3</td><td>0</td><td>0</td><td>0</td><td>0</td>
+          <td><span class="badge badge-red">27</span></td><td><span class="badge" style="background:rgba(45,212,160,.15);color:var(--green)">0</span></td>
+          <td>11</td><td>12</td><td>1</td><td>2</td>
+        </tr>
+        <tr>
+          <td class="rank-num" style="color:var(--amber)">3</td>
+          <td class="bold">Roberto Luiz</td>
+          <td class="bold">22</td>
+          <td><span class="badge badge-amber">11,3%</span></td>
+          <td>9</td><td>7</td><td>5</td><td>1</td><td>0</td><td>0</td><td>0</td>
+          <td><span class="badge badge-amber">21</span></td><td><span class="badge badge-amber">1</span></td>
+          <td>9</td><td>10</td><td>1</td><td>2</td>
+        </tr>
+        <tr>
+          <td class="rank-num" style="color:var(--amber)">4</td>
+          <td class="bold">Fernando Frederico</td>
+          <td class="bold">19</td>
+          <td><span class="badge badge-amber">10,5%</span></td>
+          <td>10</td><td>6</td><td>1</td><td>0</td><td>0</td><td>2</td><td>0</td>
+          <td><span class="badge badge-amber">17</span></td><td><span class="badge badge-amber">2</span></td>
+          <td>8</td><td>8</td><td>1</td><td>2</td>
+        </tr>
+        <tr>
+          <td class="rank-num">5</td>
+          <td class="bold">Leandro Lemos</td>
+          <td class="bold">18</td>
+          <td><span class="badge badge-green">7,6%</span></td>
+          <td>6</td><td>3</td><td>6</td><td>0</td><td>1</td><td>1</td><td>1</td>
+          <td><span class="badge" style="background:rgba(45,212,160,.15);color:var(--green)">15</span></td><td><span class="badge badge-amber">3</span></td>
+          <td>3</td><td>9</td><td>2</td><td>4</td>
+        </tr>
+        <tr>
+          <td class="rank-num">6</td>
+          <td class="bold">Luciano Cardoso</td>
+          <td class="bold">15</td>
+          <td><span class="badge badge-green">9,0%</span></td>
+          <td>8</td><td>3</td><td>2</td><td>0</td><td>1</td><td>0</td><td>1</td>
+          <td><span class="badge" style="background:rgba(45,212,160,.15);color:var(--green)">13</span></td><td><span class="badge badge-amber">2</span></td>
+          <td>3</td><td>8</td><td>0</td><td>4</td>
+        </tr>
+        <tr>
+          <td class="rank-num">7</td>
+          <td class="bold">Andrey Gama</td>
+          <td>6</td>
+          <td><span class="badge badge-red">16,7%</span></td>
+          <td>1</td><td>2</td><td>3</td><td>0</td><td>0</td><td>0</td><td>0</td>
+          <td><span class="badge badge-red">6</span></td><td><span class="badge" style="background:rgba(45,212,160,.15);color:var(--green)">0</span></td>
+          <td>1</td><td>2</td><td>1</td><td>2</td>
+        </tr>
+        <tr>
+          <td class="rank-num">8</td>
+          <td class="bold">Izaac Hendrix</td>
+          <td>3</td>
+          <td><span class="badge badge-amber">12,0%</span></td>
+          <td>0</td><td>2</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td>
+          <td><span class="badge" style="background:rgba(45,212,160,.15);color:var(--green)">3</span></td><td><span class="badge" style="background:rgba(45,212,160,.15);color:var(--green)">0</span></td>
+          <td>0</td><td>3</td><td>0</td><td>0</td>
+        </tr>
+        <tr>
+          <td class="rank-num">8</td>
+          <td class="bold">Andrey Gama</td>
+          <td>3</td>
+          <td><span class="badge badge-green">8,1%</span></td>
+          <td>1</td><td>0</td><td>2</td><td>0</td><td>0</td><td>0</td><td>0</td>
+          <td><span class="badge" style="background:rgba(45,212,160,.15);color:var(--green)">3</span></td><td><span class="badge" style="background:rgba(45,212,160,.15);color:var(--green)">0</span></td>
+          <td>1</td><td>2</td><td>0</td><td>0</td>
+        </tr>
+        <tr>
+          <td class="rank-num" style="color:var(--green)">—</td>
+          <td class="bold">Diego Siqueira</td>
+          <td class="bold" style="color:var(--green)">0</td>
+          <td><span class="badge badge-green">0%</span></td>
+          <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+          <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:14px">
+      <div class="alert alert-info" style="font-size:11px">
+        <strong>Caio (28 ocorr.):</strong> 82% lado cliente. 5 operacionais: 2 qualidade, 1 falha op., 2 outros. Alto volume de MAN (8) com ocorrência — pode indicar dificuldade de acesso ou paciente não disponível para manutenção.
+      </div>
+      <div class="alert alert-crit" style="font-size:11px">
+        <strong>Josimar (27 ocorr.):</strong> 100% lado cliente — zero ocorrências operacionais registradas. 16 reagendamentos é o maior da frota. Dado histórico relevante: padrão de reagendamento pode indicar região com menor adesão ou carteira de clientes com baixa confirmação.
+      </div>
+      <div class="alert alert-ok" style="font-size:11px">
+        <strong>Leandro (18 ocorr.):</strong> Melhor relação volume×ocorrência: 237 atendimentos com 7,6% de taxa. Suas 3 ocorrências operacionais (1 falha op., 1 falha com., 1 outros) são as menores entre os motoristas de alto volume.
+      </div>
+    </div>
+  </div>
+
+</div><!-- end ocorrencias -->
+
+</div><!-- main -->
+
+<script>
+function goPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('p-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
